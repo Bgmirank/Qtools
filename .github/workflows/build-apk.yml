@@ -1,0 +1,49 @@
+
+name: Build QTools APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build APK
+        run: |
+          ZIP_FILE=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then
+            echo "QTools ZIP not found"
+            exit 1
+          fi
+          mkdir qtools-src
+          unzip -q "$ZIP_FILE" -d qtools-src
+          PROJECT=$(find qtools-src -name settings.gradle.kts | head -n 1)
+          if [ -z "$PROJECT" ]; then
+            echo "Project not found"
+            exit 1
+          fi
+          gradle -p "$(dirname "$PROJECT")" assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: QTools-APK
+          path: qtools-src/**/app/build/outputs/apk/debug/*.apk
+          
